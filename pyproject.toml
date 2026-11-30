@@ -37,7 +37,7 @@ include = ["mergin*"]
 exclude = ["mergin.test*"]
 
 [dependency-groups]
-dev = ["pytest", "pytest-cov", "pytz", "black==26.1.0"]
+dev = ["pytest", "pytest-cov", "pytz", "black==26.10.1"]
 
 [tool.black]
 line-length = 120
