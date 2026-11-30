@@ -223,8 +223,10 @@ CI runs `pip check` after installing from the lock, so it fails if the pins no l
 ### Code style
 
 Code is formatted with [black](https://github.com/psf/black) (line length 120, configured in `pyproject.toml`), enforced in CI.
+The black version is pinned only in the `dev` dependency group in `pyproject.toml` (CI and the pre-commit hook both take it from there).
 Black is installed with `requirements.dev.txt`; to check formatting manually run `black --check ./mergin`.
-To run the same check automatically before each commit, install the [pre-commit](https://pre-commit.com/) hooks once:
+To run the same check automatically before each commit, install the [pre-commit](https://pre-commit.com/) hooks once
+(the hook runs the `black` from your active development environment, so commit with that environment activated):
 
 ```bash
     pip install pre-commit

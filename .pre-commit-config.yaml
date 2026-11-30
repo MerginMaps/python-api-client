@@ -1,6 +1,10 @@
-# Black version is kept in sync with .github/workflows/code_style.yml and the "dev" group in pyproject.toml
+# Uses the black installed from requirements.dev.txt, so its version comes from the "dev" group in pyproject.toml
 repos:
-  - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: 26.1.0
+  - repo: local
     hooks:
       - id: black
+        name: black
+        entry: black
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
