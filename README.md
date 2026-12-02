@@ -154,37 +154,31 @@ When setting the variable in Windows you do not quote the value.
 When the MERGIN_AUTH env variable is set (or passed with `--auth-token` command line argument),
 it is possible to run other commands without specifying username/password.
 
-
 ## Development
 
-### Installing deps
+### Setting up a development environment
 
-Python 3.10+ required. Create `mergin/deps` folder where [geodiff](https://github.com/MerginMaps/geodiff) lib is supposed to be and install dependencies:
+Python 3.10+ required. Install the dependencies and the client in editable mode, so changes in your checkout apply without reinstalling:
 ```bash
-    rm -r mergin/deps
-    mkdir mergin/deps
     pip install -r requirements.dev.txt
-    pip install --no-deps --target=mergin/deps $(grep '^pygeodiff==' requirements.txt)
-```
-
-For using mergin client with its dependencies packaged locally run:
-```bash
-    mkdir -p mergin/deps
-    pip wheel --no-deps -r requirements.txt -w mergin/deps
-    unzip mergin/deps/pygeodiff-*.whl -d mergin/deps
-    pip install --editable .
-```
-
-This is the same set of pinned packages the QGIS plugin bundles (see [Locked requirements](#locked-requirements)).
-
-### Running from source
-
-Install the package in editable mode into a Python 3.10+ environment. pip creates the `mergin` command and makes `import mergin` work in that environment. Both run the code from your checkout, so changes apply without reinstalling:
-```bash
-    pip install -r requirements.txt
     pip install --editable . --no-deps
     mergin --help
 ```
+
+### Developing with the QGIS plugin (optional)
+
+To bundle the dependencies into `mergin/deps` the same way the [QGIS plugin](https://github.com/MerginMaps/qgis-plugin) does:
+```bash
+    rm -rf mergin/deps
+    mkdir -p mergin/deps
+    pip wheel --no-deps -r requirements.txt -w mergin/deps
+    unzip mergin/deps/pygeodiff-*.whl -d mergin/deps
+    pip install --editable . --no-deps
+```
+
+Remove `mergin/deps` when going back to the standard setup.
+
+### Checking the built package
 
 To check the package exactly as users get it, build a wheel and install that instead:
 ```bash
@@ -195,7 +189,7 @@ To check the package exactly as users get it, build a wheel and install that ins
 ```
 
 ### Tests
-With the dependencies from [Installing deps](#installing-deps) in place, run tests with:
+With the [development environment](#setting-up-a-development-environment) set up, run tests with:
 
 ```bash
     # TEST_ related vairables are optional
