@@ -173,7 +173,6 @@ To bundle the dependencies into `mergin/deps` the same way the [QGIS plugin](htt
     mkdir -p mergin/deps
     pip wheel --no-deps -r requirements.txt -w mergin/deps
     unzip mergin/deps/pygeodiff-*.whl -d mergin/deps
-    pip install --editable . --no-deps
 ```
 
 Remove `mergin/deps` when going back to the standard setup.
