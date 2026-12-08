@@ -272,6 +272,7 @@ def long_path(path: str) -> str:
     """
     Prefix an absolute path with the Windows "\\?\" extended-length marker, so file APIs used by
     geodiff/SQLite and Python's own open() can handle long paths without raising an error.
+    Network (UNC) paths get the "UNC" form of the marker, the only one Windows accepts for them.
 
     :param path: absolute or relative path, with either posix or windows separators
     :type path: str
@@ -284,7 +285,10 @@ def long_path(path: str) -> str:
     prefix = backslash + backslash + "?" + backslash
     if path.startswith(prefix):
         return path
-    return prefix + os.path.abspath(path)
+    path = os.path.abspath(path)
+    if path.startswith(backslash + backslash):
+        return prefix + "UNC" + path[1:]
+    return prefix + path
 
 
 def is_qgis_file(path: str) -> bool:
