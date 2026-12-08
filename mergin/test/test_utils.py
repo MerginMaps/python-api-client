@@ -1,6 +1,10 @@
+import ntpath
+import types
+
 import pytest
 
-from ..utils import is_path_in_scope, filter_files
+from .. import utils
+from ..utils import is_path_in_scope, filter_files, long_path
 from ..common import ClientError
 
 
@@ -78,3 +82,19 @@ def test_filter_files_raises_on_mutually_exclusive_args():
     files = [{"path": "a.gpkg"}]
     with pytest.raises(ClientError, match="Cannot use both include and exclude"):
         filter_files(files, include=["*.gpkg"], exclude=["*.txt"])
+
+
+@pytest.mark.parametrize(
+    "path, expected",
+    [
+        pytest.param(r"C:\Users\me\demo", r"\\?\C:\Users\me\demo", id="local-drive"),
+        pytest.param(r"Z:\folder\demo", r"\\?\Z:\folder\demo", id="mapped-drive"),
+        pytest.param(r"\\server\share\folder\demo", r"\\?\UNC\server\share\folder\demo", id="unc-share"),
+        pytest.param("//server/share/folder/demo", r"\\?\UNC\server\share\folder\demo", id="unc-share-slashes"),
+        pytest.param(r"\\?\C:\Users\me\demo", r"\\?\C:\Users\me\demo", id="already-prefixed"),
+        pytest.param(r"\\?\UNC\server\share\demo", r"\\?\UNC\server\share\demo", id="already-prefixed-unc"),
+    ],
+)
+def test_long_path_windows(monkeypatch, path, expected):
+    monkeypatch.setattr(utils, "os", types.SimpleNamespace(name="nt", path=ntpath))
+    assert long_path(path) == expected
