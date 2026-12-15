@@ -286,7 +286,8 @@ def long_path(path: str) -> str:
     if path.startswith(prefix):
         return path
     path = os.path.abspath(path)
-    if path.startswith(backslash + backslash):
+    drive, _ = os.path.splitdrive(path)
+    if drive.startswith(backslash + backslash):
         return prefix + "UNC" + path[1:]
     return prefix + path
 

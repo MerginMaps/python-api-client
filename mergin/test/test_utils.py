@@ -1,5 +1,4 @@
 import ntpath
-import types
 
 import pytest
 
@@ -96,5 +95,6 @@ def test_filter_files_raises_on_mutually_exclusive_args():
     ],
 )
 def test_long_path_windows(monkeypatch, path, expected):
-    monkeypatch.setattr(utils, "os", types.SimpleNamespace(name="nt", path=ntpath))
+    monkeypatch.setattr(utils.os, "name", "nt")
+    monkeypatch.setattr(utils.os, "path", ntpath)
     assert long_path(path) == expected
