@@ -1507,35 +1507,59 @@ class MerginClient:
         user_info = self.post("v2/users", params, json_headers)
         return json.load(user_info)
 
-    def get_workspace_member(self, workspace_id: int, user_id: int) -> dict:
+    def _resolve_workspace_id(self, workspace: Union[int, str]) -> int:
+        if isinstance(workspace, int):
+            return workspace
+        matches = [item["id"] for item in self.workspaces_list() if item["name"] == workspace]
+        if len(matches) != 1:
+            raise ClientError("Workspace name must identify exactly one accessible workspace")
+        return matches[0]
+
+    def _resolve_project_id(self, project: str) -> str:
+        if "/" in project:
+            return self.project_info(project)["id"]
+        return project
+
+    def _resolve_project_collaborator_id(self, project_id: str, user: Union[int, str]) -> Union[int, str]:
+        if not isinstance(user, str) or "@" not in user:
+            return user
+        matches = [item["id"] for item in self.list_project_collaborators(project_id) if item.get("email") == user]
+        if len(matches) != 1:
+            raise ClientError("Email must identify exactly one existing project collaborator")
+        return matches[0]
+
+    def get_workspace_member(self, workspace_id: Union[int, str], user_id: int) -> dict:
         """
-        Get a workspace member detail
+        Get a workspace member detail by workspace ID or exact workspace name.
         """
         self.check_collaborators_members_support()
+        workspace_id = self._resolve_workspace_id(workspace_id)
         resp = self.get(f"v2/workspaces/{workspace_id}/members/{user_id}")
         return json.load(resp)
 
-    def list_workspace_members(self, workspace_id: int) -> typing.List[dict]:
+    def list_workspace_members(self, workspace_id: Union[int, str]) -> typing.List[dict]:
         """
-        Get a list of workspace members
+        Get a list of workspace members by workspace ID or exact workspace name.
         """
         self.check_collaborators_members_support()
+        workspace_id = self._resolve_workspace_id(workspace_id)
         resp = self.get(f"v2/workspaces/{workspace_id}/members")
         return json.load(resp)
 
     def update_workspace_member(
         self,
-        workspace_id: int,
+        workspace_id: Union[int, str],
         user_id: int,
         workspace_role: Union[str, WorkspaceRole],
         reset_projects_roles: bool = False,
     ) -> dict:
         """
-        Update workspace role of a workspace member, optionally resets the projects role
+        Update a member role by workspace ID or exact workspace name.
 
         param reset_projects_roles: all project specific roles will be removed
         """
         self.check_collaborators_members_support()
+        workspace_id = self._resolve_workspace_id(workspace_id)
 
         role_enum = normalize_role(workspace_role, WorkspaceRole)
         if role_enum is None:
@@ -1548,58 +1572,69 @@ class MerginClient:
         workspace_member = self.patch(f"v2/workspaces/{workspace_id}/members/{user_id}", params, json_headers)
         return json.load(workspace_member)
 
-    def remove_workspace_member(self, workspace_id: int, user_id: int):
+    def remove_workspace_member(self, workspace_id: Union[int, str], user_id: int):
         """
-        Remove a user from workspace members
+        Remove a user from a workspace by ID or exact workspace name.
         """
         self.check_collaborators_members_support()
+        workspace_id = self._resolve_workspace_id(workspace_id)
         self.delete(f"v2/workspaces/{workspace_id}/members/{user_id}")
 
     def list_project_collaborators(self, project_id: str) -> typing.List[dict]:
         """
-        Get a list of project collaborators
+        Get a list of collaborators by project ID or workspace/name.
         """
         self.check_collaborators_members_support()
+        project_id = self._resolve_project_id(project_id)
         project_collaborators = self.get(f"v2/projects/{project_id}/collaborators")
         return json.load(project_collaborators)
 
     def add_project_collaborator(self, project_id: str, user: str, project_role: Union[str, ProjectRole]) -> dict:
         """
-        Add a user to project collaborators and grant them a project role.
+        Add a collaborator to a project identified by ID or workspace/name.
         Fails if user is already a member of the project.
 
         param user: login (username or email) of the user
         """
         self.check_collaborators_members_support()
+        project_id = self._resolve_project_id(project_id)
 
         role_enum = normalize_role(project_role, ProjectRole)
         if role_enum is None:
             raise ValueError(f"Invalid role: {project_role}")
 
-        params = {"role": project_role.value, "user": user}
+        params = {"role": role_enum.value, "user": user}
         project_collaborator = self.post(f"v2/projects/{project_id}/collaborators", params, json_headers)
         return json.load(project_collaborator)
 
-    def update_project_collaborator(self, project_id: str, user_id: int, project_role: Union[str, ProjectRole]) -> dict:
+    def update_project_collaborator(
+        self, project_id: str, user_id: Union[int, str], project_role: Union[str, ProjectRole]
+    ) -> dict:
         """
-        Update project role of the existing project collaborator.
+        Update a collaborator using their user ID or exact email.
+        The project can be specified by ID or workspace/name.
         Fails if user is not a member of the project yet.
         """
         self.check_collaborators_members_support()
+        project_id = self._resolve_project_id(project_id)
 
         role_enum = normalize_role(project_role, ProjectRole)
         if role_enum is None:
             raise ValueError(f"Invalid role: {project_role}")
-        params = {"role": project_role.value}
+        params = {"role": role_enum.value}
 
+        user_id = self._resolve_project_collaborator_id(project_id, user_id)
         project_collaborator = self.patch(f"v2/projects/{project_id}/collaborators/{user_id}", params, json_headers)
         return json.load(project_collaborator)
 
-    def remove_project_collaborator(self, project_id: str, user_id: int):
+    def remove_project_collaborator(self, project_id: str, user_id: Union[int, str]):
         """
-        Remove a user from project collaborators
+        Remove a collaborator using their user ID or exact email.
+        The project can be specified by ID or workspace/name.
         """
         self.check_collaborators_members_support()
+        project_id = self._resolve_project_id(project_id)
+        user_id = self._resolve_project_collaborator_id(project_id, user_id)
         self.delete(f"v2/projects/{project_id}/collaborators/{user_id}")
 
     def server_config(self) -> dict:
